@@ -142,6 +142,7 @@ class SEO {
     }
 
     public function renderMetaDesc(): void {
+        if ( defined( 'RANK_MATH_VERSION' ) || defined( 'WPSEO_VERSION' ) ) return;
         $desc = $this->getMetaDesc();
         if ( ! empty( $desc ) ) {
             echo '<meta name="description" content="' . esc_attr( $desc ) . '" />' . "\n";
@@ -159,7 +160,9 @@ class SEO {
                     $this->meta_desc_cache = wp_trim_words( wp_strip_all_tags( $post->post_excerpt ), 25 );
                     return $this->meta_desc_cache;
                 }
-                $content = wp_trim_words( wp_strip_all_tags( $post->post_content ), 30 );
+                // Divi tags first: strip_shortcodes() would drop the text inside them too.
+                $content = preg_replace( '/\[\/?et_pb_[^\]]*\]/', ' ', $post->post_content );
+                $content = wp_trim_words( wp_strip_all_tags( strip_shortcodes( $content ) ), 30 );
                 if ( ! empty( $content ) ) { $this->meta_desc_cache = $content; return $this->meta_desc_cache; }
             }
         } elseif ( is_archive() || is_home() || is_front_page() ) {
@@ -177,6 +180,7 @@ class SEO {
     }
 
     public function filterTitle( string $title ): string {
+        if ( defined( 'RANK_MATH_VERSION' ) || defined( 'WPSEO_VERSION' ) ) return $title;
         if ( is_singular() ) {
             $post = get_queried_object();
             if ( $post instanceof \WP_Post && ! empty( $post->post_excerpt ) ) {
